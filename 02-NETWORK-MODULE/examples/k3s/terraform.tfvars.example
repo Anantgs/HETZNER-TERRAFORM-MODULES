@@ -1,0 +1,34 @@
+# ──────────────────────────────────────────────
+# K3s Example — terraform.tfvars.example
+# ──────────────────────────────────────────────
+hcloud_token = "your-hetzner-api-token"
+environment  = "prod"
+cluster_name = "k3s-cluster"
+
+# ── VPC Remote State (S3) ──
+# Must match the backend config used in examples/vpc/
+vpc_state_bucket = "my-terraform-state"
+vpc_state_key    = "hetzner-vpc/terraform.tfstate"
+vpc_state_region = "eu-central-1"
+
+# ── K3s Sizing ──
+# k3s_server_count = 3
+# k3s_server_type  = "cx32"
+
+# app_worker_count = 2
+# app_worker_min   = 1
+# app_worker_max   = 10
+
+# ops_worker_count = 2
+# ops_worker_min   = 0
+# ops_worker_max   = 6
+
+# enable_autoscaler = true
+
+# Restrict K8s API to your IP
+# allowed_k8s_api_ips = ["YOUR.IP.ADDRESS/32"]
+
+# labels = {
+#   project = "my-app"
+#   team    = "platform"
+# }

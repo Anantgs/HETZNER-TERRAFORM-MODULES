@@ -1,0 +1,80 @@
+# ──────────────────────────────────────────────
+# Hetzner Cloud API Token
+# ──────────────────────────────────────────────
+hcloud_token = "your-hetzner-cloud-api-token-here"
+
+# ──────────────────────────────────────────────
+# General
+# ──────────────────────────────────────────────
+environment  = "prod"
+cluster_name = "k3s-cluster"
+location     = "fsn1"       # fsn1 (Falkenstein), nbg1 (Nuremberg), hel1 (Helsinki), ash (Ashburn), hil (Hillsboro)
+network_zone = "eu-central"  # eu-central, us-east, us-west, ap-southeast
+
+# ──────────────────────────────────────────────
+# Network
+# ──────────────────────────────────────────────
+network_cidr = "10.0.0.0/16"
+
+# Public subnets – only NAT gateways + bastion host (no K3s nodes)
+# public_subnets = [
+#   { name = "public-1", cidr = "10.0.1.0/24" },
+#   { name = "public-2", cidr = "10.0.2.0/24" },
+#   { name = "public-3", cidr = "10.0.3.0/24" },
+# ]
+
+# Private subnets – ALL K3s nodes (servers + agents), no public IPs
+# private_subnets = [
+#   { name = "private-1", cidr = "10.0.101.0/24" },
+#   { name = "private-2", cidr = "10.0.102.0/24" },
+#   { name = "private-3", cidr = "10.0.103.0/24" },
+# ]
+
+# ──────────────────────────────────────────────
+# NAT Gateways
+# ──────────────────────────────────────────────
+nat_gateway_server_type = "cx22"
+nat_gateway_count       = 2
+# nat_gateway_ips       = ["10.0.1.1", "10.0.2.1"]
+# keepalived_password   = "your-secure-password"
+
+# ──────────────────────────────────────────────
+# K3s Cluster
+# ──────────────────────────────────────────────
+k3s_version          = "v1.29.3+k3s1"
+k3s_server_count     = 3
+k3s_agent_count      = 3
+k3s_server_type      = "cx32"
+k3s_agent_server_type = "cx32"
+k3s_server_image     = "ubuntu-24.04"
+
+# ──────────────────────────────────────────────
+# Bastion Host (SSH jump box)
+# ──────────────────────────────────────────────
+enable_bastion      = true
+bastion_server_type = "cx22"
+
+# ──────────────────────────────────────────────
+# SSH Key
+# ──────────────────────────────────────────────
+# Leave empty to auto-generate a new SSH key pair
+ssh_public_key_path  = ""
+ssh_private_key_path = ""
+
+# Or provide your existing keys:
+# ssh_public_key_path  = "~/.ssh/id_ed25519.pub"
+# ssh_private_key_path = "~/.ssh/id_ed25519"
+
+# ──────────────────────────────────────────────
+# Firewall — restrict SSH and K8s API access
+# ──────────────────────────────────────────────
+# allowed_ssh_ips     = ["YOUR.IP.ADDRESS/32"]
+# allowed_k8s_api_ips = ["YOUR.IP.ADDRESS/32"]
+
+# ──────────────────────────────────────────────
+# Labels
+# ──────────────────────────────────────────────
+labels = {
+  project = "k3s-cluster"
+  team    = "platform"
+}

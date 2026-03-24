@@ -1,0 +1,16 @@
+# ──────────────────────────────────────────────
+# VPC Example — terraform.tfvars.example
+# ──────────────────────────────────────────────
+hcloud_token = "your-hetzner-api-token"
+environment  = "prod"
+name         = "k3s-cluster"
+location     = "fsn1"
+network_zone = "eu-central"
+
+# Restrict SSH to your IP
+# allowed_ssh_ips = ["YOUR.IP.ADDRESS/32"]
+
+# labels = {
+#   project = "my-app"
+#   team    = "platform"
+# }

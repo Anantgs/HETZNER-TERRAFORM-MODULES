@@ -1,0 +1,42 @@
+# ──────────────────────────────────────────────
+# Terraform
+# ──────────────────────────────────────────────
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Sensitive variable files (never commit secrets)
+terraform.tfvars
+*.auto.tfvars
+
+# Generated files (created at apply time)
+generated_ssh_key
+generated_ssh_key.pub
+generated_autoscaler.yaml
+
+# Lock file — KEEP for root modules (examples), IGNORE for reusable modules
+# Uncomment below if you want to ignore all lock files:
+# .terraform.lock.hcl
+
+# ──────────────────────────────────────────────
+# OS / Editor
+# ──────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.iml
+
+# ──────────────────────────────────────────────
+# Override files (local dev overrides)
+# ──────────────────────────────────────────────
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
