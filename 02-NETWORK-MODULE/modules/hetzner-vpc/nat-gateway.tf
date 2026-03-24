@@ -33,6 +33,7 @@ resource "hcloud_server" "nat_gateway" {
     hcloud_token        = var.hcloud_token
     network_id          = hcloud_network.main.id
     private_ip          = var.nat_gateway_ips[count.index]
+    peer_ip             = var.nat_gateway_ips[(count.index + 1) % var.nat_gateway_count]
   })
 
   public_net {

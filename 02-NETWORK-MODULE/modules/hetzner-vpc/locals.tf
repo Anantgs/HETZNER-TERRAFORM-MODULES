@@ -11,7 +11,7 @@ locals {
 # ──────────────────────────────────────────────
 resource "random_password" "keepalived" {
   count   = var.keepalived_password == "" ? 1 : 0
-  length  = 16
+  length  = 8
   special = false
 }
 

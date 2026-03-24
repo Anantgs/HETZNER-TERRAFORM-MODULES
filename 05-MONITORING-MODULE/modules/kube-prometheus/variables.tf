@@ -15,7 +15,6 @@ variable "grafana_admin_password" {
   description = "Grafana admin password"
   type        = string
   sensitive   = true
-  default     = "admin"
 }
 
 variable "grafana_ingress_enabled" {
@@ -80,6 +79,12 @@ variable "schedule_on_ops_workers" {
   description = "Schedule monitoring on ops worker nodes (with toleration)"
   type        = bool
   default     = true
+}
+
+variable "storage_class_name" {
+  description = "StorageClass name for Grafana and Prometheus PVCs"
+  type        = string
+  default     = "longhorn"
 }
 
 variable "labels" {

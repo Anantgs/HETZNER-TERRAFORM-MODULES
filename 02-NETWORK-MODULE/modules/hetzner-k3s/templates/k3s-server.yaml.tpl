@@ -1,14 +1,4 @@
 #cloud-config
-package_update: true
-package_upgrade: true
-
-packages:
-  - curl
-  - jq
-  - open-iscsi
-  - nfs-common
-  - apparmor
-  - apparmor-utils
 
 write_files:
   - path: /etc/sysctl.d/99-k3s.conf
@@ -50,6 +40,9 @@ runcmd:
       echo "Waiting for NAT... ($i/120)"
       sleep 10
     done
+
+  # Install packages AFTER network is ready (nodes have no public IP)
+  - apt-get update && apt-get install -y curl jq open-iscsi nfs-common apparmor apparmor-utils
 
   # Install K3s as first server (init cluster)
   - |

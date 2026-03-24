@@ -1,14 +1,4 @@
 #cloud-config
-package_update: true
-package_upgrade: true
-
-packages:
-  - curl
-  - jq
-  - open-iscsi
-  - nfs-common
-  - apparmor
-  - apparmor-utils
 
 write_files:
   - path: /etc/sysctl.d/99-k3s.conf
@@ -51,6 +41,9 @@ runcmd:
       sleep 10
     done
 
+  # Install packages AFTER network is ready (nodes have no public IP)
+  - apt-get update && apt-get install -y curl jq open-iscsi nfs-common apparmor apparmor-utils
+
   # Wait for K3s server to be ready
   - |
     echo "Waiting for K3s server at ${first_server_ip}..."
@@ -75,12 +68,17 @@ runcmd:
       TAINT_ARGS="--node-taint ${node_taints}"
     fi
 
+    NODE_IP_ARGS=""
+    if [ -n "${private_ip}" ]; then
+      NODE_IP_ARGS="--node-ip ${private_ip}"
+    fi
+
     curl -sfL https://get.k3s.io | \
       INSTALL_K3S_VERSION="${k3s_version}" \
       K3S_TOKEN="${k3s_token}" \
       K3S_URL="https://${first_server_ip}:6443" \
       sh -s - agent \
-        --node-ip "${private_ip}" \
+        $NODE_IP_ARGS \
         --flannel-iface ens10 \
         $LABEL_ARGS \
         $TAINT_ARGS

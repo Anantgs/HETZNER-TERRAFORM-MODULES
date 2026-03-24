@@ -130,6 +130,11 @@ variable "app_worker_count" {
   description = "Initial number of app worker nodes"
   type        = number
   default     = 2
+
+  validation {
+    condition     = var.app_worker_count <= 10
+    error_message = "Hetzner spread placement groups support max 10 servers."
+  }
 }
 
 variable "app_worker_min" {
@@ -158,6 +163,11 @@ variable "ops_worker_count" {
   description = "Initial number of ops worker nodes (0 = disabled)"
   type        = number
   default     = 2
+
+  validation {
+    condition     = var.ops_worker_count <= 10
+    error_message = "Hetzner spread placement groups support max 10 servers."
+  }
 }
 
 variable "ops_worker_min" {

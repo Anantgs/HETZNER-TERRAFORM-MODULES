@@ -40,8 +40,8 @@ resource "hcloud_server" "app_worker" {
     k3s_version     = var.k3s_version
     k3s_token       = local.k3s_token
     agent_index     = tostring(count.index)
-    private_ip      = cidrhost(var.private_subnet_cidrs[count.index % length(var.private_subnet_cidrs)], count.index + 20)
-    first_server_ip = cidrhost(var.private_subnet_cidrs[0], 10)
+    private_ip      = local.app_worker_ips[count.index]
+    first_server_ip = local.server_ips[0]
     node_labels     = "node-role.kubernetes.io/app=,pool=app"
     node_taints     = ""
     pool_name       = "app"
@@ -68,7 +68,7 @@ resource "hcloud_server_network" "app_worker" {
   count      = var.app_worker_count
   server_id  = hcloud_server.app_worker[count.index].id
   network_id = var.network_id
-  ip         = cidrhost(var.private_subnet_cidrs[count.index % length(var.private_subnet_cidrs)], count.index + 20)
+  ip         = local.app_worker_ips[count.index]
 }
 
 # ══════════════════════════════════════════════
@@ -96,8 +96,8 @@ resource "hcloud_server" "ops_worker" {
     k3s_version     = var.k3s_version
     k3s_token       = local.k3s_token
     agent_index     = tostring(count.index)
-    private_ip      = cidrhost(var.private_subnet_cidrs[count.index % length(var.private_subnet_cidrs)], count.index + 50)
-    first_server_ip = cidrhost(var.private_subnet_cidrs[0], 10)
+    private_ip      = local.ops_worker_ips[count.index]
+    first_server_ip = local.server_ips[0]
     node_labels     = "node-role.kubernetes.io/ops=,pool=ops"
     node_taints     = "ops-only=true:NoSchedule"
     pool_name       = "ops"
@@ -124,5 +124,5 @@ resource "hcloud_server_network" "ops_worker" {
   count      = var.ops_worker_count
   server_id  = hcloud_server.ops_worker[count.index].id
   network_id = var.network_id
-  ip         = cidrhost(var.private_subnet_cidrs[count.index % length(var.private_subnet_cidrs)], count.index + 50)
+  ip         = local.ops_worker_ips[count.index]
 }

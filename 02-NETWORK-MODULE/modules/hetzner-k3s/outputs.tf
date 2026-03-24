@@ -8,7 +8,7 @@ output "k3s_server_ids" {
 
 output "k3s_server_private_ips" {
   description = "Private IPs of the K3s server nodes (no public IPs in EKS-style deployment)"
-  value       = [for i in range(var.k3s_server_count) : cidrhost(var.private_subnet_cidrs[i % length(var.private_subnet_cidrs)], i + 10)]
+  value       = local.server_ips
 }
 
 # ──────────────────────────────────────────────
@@ -21,7 +21,7 @@ output "app_worker_ids" {
 
 output "app_worker_private_ips" {
   description = "Private IPs of the app worker nodes"
-  value       = [for i in range(var.app_worker_count) : cidrhost(var.private_subnet_cidrs[i % length(var.private_subnet_cidrs)], i + 20)]
+  value       = local.app_worker_ips
 }
 
 # ──────────────────────────────────────────────
@@ -34,7 +34,7 @@ output "ops_worker_ids" {
 
 output "ops_worker_private_ips" {
   description = "Private IPs of the ops worker nodes"
-  value       = [for i in range(var.ops_worker_count) : cidrhost(var.private_subnet_cidrs[i % length(var.private_subnet_cidrs)], i + 50)]
+  value       = local.ops_worker_ips
 }
 
 # ──────────────────────────────────────────────
@@ -73,12 +73,12 @@ output "load_balancer_ipv6" {
 # ──────────────────────────────────────────────
 output "kubeconfig_command" {
   description = "Command to fetch the kubeconfig via bastion SSH jump"
-  value       = var.bastion_public_ip != null ? "ssh -o ProxyJump=root@${var.bastion_public_ip} -i ${var.ssh_private_key_path} root@${cidrhost(var.private_subnet_cidrs[0], 10)} 'cat /etc/rancher/k3s/k3s.yaml' | sed 's/127.0.0.1/${try(hcloud_load_balancer.k3s_api.ipv4, "LB_IP")}/g'" : "No bastion host. Use VPN or direct network access to reach ${cidrhost(var.private_subnet_cidrs[0], 10)}"
+  value       = var.bastion_public_ip != null ? "ssh -o ProxyJump=root@${var.bastion_public_ip} -i ${var.ssh_private_key_path} root@${local.server_ips[0]} 'cat /etc/rancher/k3s/k3s.yaml' | sed 's/127.0.0.1/${try(hcloud_load_balancer.k3s_api.ipv4, "LB_IP")}/g'" : "No bastion host. Use VPN or direct network access to reach ${local.server_ips[0]}"
 }
 
 output "ssh_to_server_command" {
   description = "SSH command to connect to the first K3s server via bastion jump"
-  value       = var.bastion_public_ip != null ? "ssh -J root@${var.bastion_public_ip} -i ${var.ssh_private_key_path} root@${cidrhost(var.private_subnet_cidrs[0], 10)}" : null
+  value       = var.bastion_public_ip != null ? "ssh -J root@${var.bastion_public_ip} -i ${var.ssh_private_key_path} root@${local.server_ips[0]}" : null
 }
 
 output "k3s_token" {

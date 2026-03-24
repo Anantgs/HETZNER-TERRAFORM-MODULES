@@ -43,5 +43,12 @@ resource "hcloud_network_route" "nat_route" {
   depends_on = [
     hcloud_network_subnet.public,
     hcloud_network_subnet.private,
+    hcloud_server_network.nat_gateway,
   ]
+
+  # The keepalived failover script changes this route via API when
+  # the primary NAT gateway goes down. Don't revert it on next apply.
+  lifecycle {
+    ignore_changes = [gateway]
+  }
 }

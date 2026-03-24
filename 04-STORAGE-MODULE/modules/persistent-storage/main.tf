@@ -5,19 +5,6 @@
 # ══════════════════════════════════════════════
 # Hetzner Cloud CSI Driver (block volumes)
 # ══════════════════════════════════════════════
-resource "kubernetes_secret" "hcloud_csi" {
-  count = var.enable_hetzner_csi ? 1 : 0
-
-  metadata {
-    name      = "hcloud-csi"
-    namespace = "kube-system"
-  }
-
-  data = {
-    token = var.hcloud_token
-  }
-}
-
 resource "helm_release" "hcloud_csi" {
   count = var.enable_hetzner_csi ? 1 : 0
 
@@ -28,6 +15,12 @@ resource "helm_release" "hcloud_csi" {
   namespace        = "kube-system"
   wait             = true
   timeout          = 600
+
+  # Pass the token directly to the Helm chart
+  set_sensitive {
+    name  = "token"
+    value = var.hcloud_token
+  }
 
   set {
     name  = "storageClasses[0].name"
@@ -43,8 +36,6 @@ resource "helm_release" "hcloud_csi" {
     name  = "storageClasses[0].reclaimPolicy"
     value = "Delete"
   }
-
-  depends_on = [kubernetes_secret.hcloud_csi]
 }
 
 # ══════════════════════════════════════════════
@@ -84,7 +75,7 @@ resource "helm_release" "longhorn" {
 
   # Enable Prometheus metrics
   set {
-    name  = "metrics.serviceMonitor.enabled"
+    name  = "monitoring.enabled"
     value = "true"
   }
 

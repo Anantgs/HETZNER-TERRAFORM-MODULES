@@ -30,9 +30,9 @@ resource "hcloud_server" "k3s_server" {
     k3s_version     = var.k3s_version
     k3s_token       = local.k3s_token
     server_index    = tostring(count.index)
-    private_ip      = cidrhost(var.private_subnet_cidrs[count.index % length(var.private_subnet_cidrs)], count.index + 10)
-    first_server_ip = cidrhost(var.private_subnet_cidrs[0], 10)
-    lb_address      = "" # Populated after LB creation
+    private_ip      = local.server_ips[count.index]
+    first_server_ip = local.server_ips[0]
+    lb_address      = hcloud_load_balancer.k3s_api.ipv4
   })
 
   # No public IP — control plane is fully private (EKS-style)
@@ -56,5 +56,5 @@ resource "hcloud_server_network" "k3s_server" {
   count      = var.k3s_server_count
   server_id  = hcloud_server.k3s_server[count.index].id
   network_id = var.network_id
-  ip         = cidrhost(var.private_subnet_cidrs[count.index % length(var.private_subnet_cidrs)], count.index + 10)
+  ip         = local.server_ips[count.index]
 }

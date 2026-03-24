@@ -29,7 +29,7 @@ resource "helm_release" "kube_prometheus" {
   timeout          = 900
 
   # ── Grafana ──
-  set {
+  set_sensitive {
     name  = "grafana.adminPassword"
     value = var.grafana_admin_password
   }
@@ -42,6 +42,11 @@ resource "helm_release" "kube_prometheus" {
   set {
     name  = "grafana.persistence.size"
     value = var.grafana_storage_size
+  }
+
+  set {
+    name  = "grafana.persistence.storageClassName"
+    value = var.storage_class_name
   }
 
   set {
@@ -106,6 +111,11 @@ resource "helm_release" "kube_prometheus" {
   }
 
   set {
+    name  = "prometheus.prometheusSpec.storageSpec.volumeClaimTemplate.spec.storageClassName"
+    value = var.storage_class_name
+  }
+
+  set {
     name  = "prometheus.prometheusSpec.storageSpec.volumeClaimTemplate.spec.resources.requests.storage"
     value = var.prometheus_storage_size
   }
@@ -156,6 +166,47 @@ resource "helm_release" "kube_prometheus" {
     value = tostring(var.alertmanager_enabled)
   }
 
+  # Slack integration via built-in AlertManager config (if webhook provided)
+  dynamic "set_sensitive" {
+    for_each = var.slack_webhook_url != "" ? [1] : []
+    content {
+      name  = "alertmanager.config.global.slack_api_url"
+      value = var.slack_webhook_url
+    }
+  }
+
+  dynamic "set" {
+    for_each = var.slack_webhook_url != "" ? [1] : []
+    content {
+      name  = "alertmanager.config.receivers[0].name"
+      value = "slack"
+    }
+  }
+
+  dynamic "set" {
+    for_each = var.slack_webhook_url != "" ? [1] : []
+    content {
+      name  = "alertmanager.config.receivers[0].slack_configs[0].channel"
+      value = var.slack_channel
+    }
+  }
+
+  dynamic "set" {
+    for_each = var.slack_webhook_url != "" ? [1] : []
+    content {
+      name  = "alertmanager.config.receivers[0].slack_configs[0].send_resolved"
+      value = "true"
+    }
+  }
+
+  dynamic "set" {
+    for_each = var.slack_webhook_url != "" ? [1] : []
+    content {
+      name  = "alertmanager.config.route.receiver"
+      value = "slack"
+    }
+  }
+
   # ── Node Exporter — runs on ALL nodes ──
   set {
     name  = "nodeExporter.enabled"
@@ -166,28 +217,4 @@ resource "helm_release" "kube_prometheus" {
     name  = "prometheus-node-exporter.tolerations[0].operator"
     value = "Exists"
   }
-}
-
-# ──────────────────────────────────────────────
-# AlertManager Slack Config (optional)
-# ──────────────────────────────────────────────
-resource "helm_release" "alertmanager_config" {
-  count = var.slack_webhook_url != "" ? 1 : 0
-
-  name      = "alertmanager-config"
-  chart     = "${path.module}/charts/alertmanager-config"
-  namespace = var.namespace
-  wait      = true
-
-  set {
-    name  = "slack.webhookUrl"
-    value = var.slack_webhook_url
-  }
-
-  set {
-    name  = "slack.channel"
-    value = var.slack_channel
-  }
-
-  depends_on = [helm_release.kube_prometheus]
 }

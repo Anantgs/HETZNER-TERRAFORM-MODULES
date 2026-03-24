@@ -1,12 +1,4 @@
 #cloud-config
-package_update: true
-package_upgrade: true
-
-packages:
-  - keepalived
-  - iptables-persistent
-  - jq
-  - curl
 
 write_files:
   # Enable IP forwarding permanently
@@ -35,7 +27,7 @@ write_files:
       -A FORWARD -i ens10 -o eth0 -j ACCEPT
       COMMIT
 
-  # Keepalived configuration
+  # Keepalived configuration — uses UNICAST (Hetzner doesn't support multicast)
   - path: /etc/keepalived/keepalived.conf
     content: |
       global_defs {
@@ -58,9 +50,20 @@ write_files:
         priority ${keepalived_priority}
         advert_int 1
 
+        # Hetzner Cloud private networks do NOT support multicast.
+        # Must use unicast for VRRP peer communication.
+        unicast_src_ip ${private_ip}
+        unicast_peer {
+          ${peer_ip}
+        }
+
         authentication {
           auth_type PASS
           auth_pass ${keepalived_password}
+        }
+
+        # Required by keepalived even if empty (API-based failover, no VIP needed)
+        virtual_ipaddress {
         }
 
         track_script {
@@ -99,11 +102,10 @@ write_files:
       if [ "$STATE" = "MASTER" ]; then
         log "Transitioning to MASTER — updating Hetzner network route"
 
-        # Get existing route ID and delete it
+        # Get existing route
         ROUTES=$(curl -s -H "Authorization: Bearer $HCLOUD_TOKEN" \
           "https://api.hetzner.cloud/v1/networks/$NETWORK_ID")
 
-        # Update the route to point to this NAT gateway
         ROUTE_EXISTS=$(echo "$ROUTES" | jq -r '.network.routes[] | select(.destination == "0.0.0.0/0") | .gateway')
 
         if [ -n "$ROUTE_EXISTS" ] && [ "$ROUTE_EXISTS" != "$MY_PRIVATE_IP" ]; then
@@ -133,9 +135,6 @@ runcmd:
   # Apply sysctl settings
   - sysctl --system
 
-  # Apply iptables rules
-  - iptables-restore < /etc/iptables/rules.v4
-
   # Ensure ens10 (private network interface) is up
   - |
     for i in $(seq 1 30); do
@@ -146,6 +145,13 @@ runcmd:
       echo "Waiting for ens10... ($i/30)"
       sleep 5
     done
+
+  # Install packages AFTER network is available (NAT gateways have public IPs)
+  - apt-get update
+  - apt-get install -y keepalived iptables-persistent jq curl
+
+  # Apply iptables rules
+  - iptables-restore < /etc/iptables/rules.v4
 
   # Start keepalived
   - systemctl enable keepalived

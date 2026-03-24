@@ -38,44 +38,13 @@ resource "hcloud_load_balancer_service" "k3s_api" {
   }
 }
 
-# ──────────────────────────────────────────────
-# LB Service — HTTP (80)
-# ──────────────────────────────────────────────
-resource "hcloud_load_balancer_service" "http" {
-  load_balancer_id = hcloud_load_balancer.k3s_api.id
-  protocol         = "tcp"
-  listen_port      = 80
-  destination_port = 80
-
-  health_check {
-    protocol = "tcp"
-    port     = 80
-    interval = 10
-    timeout  = 5
-    retries  = 3
-  }
-}
+# Note: HTTP (80) and HTTPS (443) are NOT configured on this LB.
+# Traefik and ServiceLB are disabled in K3s.
+# Deploy an ingress controller (e.g. nginx-ingress) as a LoadBalancer
+# Service — Hetzner Cloud Controller Manager will auto-create an LB.
 
 # ──────────────────────────────────────────────
-# LB Service — HTTPS (443)
-# ──────────────────────────────────────────────
-resource "hcloud_load_balancer_service" "https" {
-  load_balancer_id = hcloud_load_balancer.k3s_api.id
-  protocol         = "tcp"
-  listen_port      = 443
-  destination_port = 443
-
-  health_check {
-    protocol = "tcp"
-    port     = 443
-    interval = 10
-    timeout  = 5
-    retries  = 3
-  }
-}
-
-# ──────────────────────────────────────────────
-# LB Targets — K3s server nodes
+# LB Targets — K3s server nodes (API only)
 # ──────────────────────────────────────────────
 resource "hcloud_load_balancer_target" "k3s_server" {
   count            = var.k3s_server_count

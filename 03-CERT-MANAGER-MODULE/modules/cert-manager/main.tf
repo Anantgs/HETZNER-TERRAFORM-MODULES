@@ -10,11 +10,17 @@ resource "helm_release" "cert_manager" {
   namespace        = var.namespace
   create_namespace = true
   wait             = true
+  wait_for_jobs    = true
   timeout          = 600
 
   set {
-    name  = "installCRDs"
+    name  = "crds.enabled"
     value = tostring(var.install_crds)
+  }
+
+  set {
+    name  = "crds.keep"
+    value = "true"
   }
 
   set {
@@ -34,75 +40,57 @@ resource "helm_release" "cert_manager" {
       value = set.value
     }
   }
-}
 
-# ──────────────────────────────────────────────
-# ClusterIssuer — Let's Encrypt Production
-# ──────────────────────────────────────────────
-resource "kubernetes_manifest" "letsencrypt_prod" {
-  count = var.create_cluster_issuer ? 1 : 0
-
-  manifest = {
-    apiVersion = "cert-manager.io/v1"
-    kind       = "ClusterIssuer"
-    metadata = {
-      name   = "letsencrypt-prod"
-      labels = var.labels
-    }
-    spec = {
-      acme = {
-        server = "https://acme-v02.api.letsencrypt.org/directory"
-        email  = var.letsencrypt_email
-        privateKeySecretRef = {
-          name = "letsencrypt-prod-account-key"
-        }
-        solvers = [
-          {
-            http01 = {
-              ingress = {
-                class = "nginx"
-              }
-            }
-          }
-        ]
-      }
+  dynamic "set" {
+    for_each = var.tolerations
+    content {
+      name  = "tolerations[${set.key}].key"
+      value = lookup(set.value, "key", "")
     }
   }
 
-  depends_on = [helm_release.cert_manager]
+  dynamic "set" {
+    for_each = var.tolerations
+    content {
+      name  = "tolerations[${set.key}].operator"
+      value = lookup(set.value, "operator", "Equal")
+    }
+  }
+
+  dynamic "set" {
+    for_each = var.tolerations
+    content {
+      name  = "tolerations[${set.key}].value"
+      value = lookup(set.value, "value", "")
+    }
+  }
+
+  dynamic "set" {
+    for_each = var.tolerations
+    content {
+      name  = "tolerations[${set.key}].effect"
+      value = lookup(set.value, "effect", "NoSchedule")
+    }
+  }
 }
 
 # ──────────────────────────────────────────────
-# ClusterIssuer — Let's Encrypt Staging (for testing)
+# ClusterIssuers — deployed as a separate Helm release
+# using raw manifests to avoid kubernetes_manifest CRD
+# validation issues at plan time on first deploy.
 # ──────────────────────────────────────────────
-resource "kubernetes_manifest" "letsencrypt_staging" {
+resource "helm_release" "cluster_issuers" {
   count = var.create_cluster_issuer ? 1 : 0
 
-  manifest = {
-    apiVersion = "cert-manager.io/v1"
-    kind       = "ClusterIssuer"
-    metadata = {
-      name   = "letsencrypt-staging"
-      labels = var.labels
-    }
-    spec = {
-      acme = {
-        server = "https://acme-staging-v02.api.letsencrypt.org/directory"
-        email  = var.letsencrypt_email
-        privateKeySecretRef = {
-          name = "letsencrypt-staging-account-key"
-        }
-        solvers = [
-          {
-            http01 = {
-              ingress = {
-                class = "nginx"
-              }
-            }
-          }
-        ]
-      }
-    }
+  name      = "cert-manager-issuers"
+  namespace = var.namespace
+  chart     = "${path.module}/charts/cluster-issuers"
+  wait      = true
+  timeout   = 120
+
+  set {
+    name  = "email"
+    value = var.letsencrypt_email
   }
 
   depends_on = [helm_release.cert_manager]

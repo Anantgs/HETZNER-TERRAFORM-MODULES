@@ -1,7 +1,8 @@
 variable "hcloud_token" {
-  description = "Hetzner Cloud API token (for CSI driver)"
+  description = "Hetzner Cloud API token (for CSI driver). Required if enable_hetzner_csi = true."
   type        = string
   sensitive   = true
+  default     = ""
 }
 
 # ── Hetzner CSI ──

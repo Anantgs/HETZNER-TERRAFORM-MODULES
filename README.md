@@ -371,6 +371,7 @@ module "monitoring" {
 
   grafana_admin_password  = "SuperSecure123!"            # CHANGE
   schedule_on_ops_workers = true                         # Runs on ops-worker nodes only
+  storage_class_name      = "longhorn"                   # Must match storage module
 
   # Optional overrides:
   # chart_version          = "57.2.0"
